@@ -152,8 +152,12 @@ const INST_ALIASES = {
 
   var CONSENT_VERSION="2026-11-10";
   // Follow-up consent (POPIA s69): an optional, unticked box on the first screen. Bump the version when the wording changes.
-  var FOLLOWUP_VERSION="2026-11-30";
-  var FOLLOWUP_TEXT="Yes, Manati may follow up with me by WhatsApp, SMS or email about my study loan application. I can stop this at any time by replying STOP.";
+  // Follow-up opt-in wording approved by GRC (Marie) on 2 Dec 2026. Change the version whenever the wording changes.
+  var FOLLOWUP_VERSION="2026-12-02";
+  var FOLLOWUP_TEXT="Yes, Manati Alternate Student Funding may contact me by WhatsApp, SMS or email to help me finish my study loan application. Messages may come from Navi, Manati's digital assistant. I can stop this at any time by replying STOP.";
+  // Separate, optional age declaration (GRC, 2 Dec 2026). An SA ID number always overrides it.
+  var ADULT_VERSION="2026-12-02";
+  var ADULT_TEXT="I am 18 or older.";
   var WA_NOTICE_HTML='<div class="ab-form-t">Before we begin</div><p class="ab-notice-p">Manati Alternate Student Funding (NCRCP8052) will use the information you give us to assess your study loan application. We only share it with the parties we need to process your application, as set out in our <a href="/privacy/" target="_blank">Privacy Notice</a>. We will also ask for your population group, which we use only for reporting to the National Credit Regulator, and your gender, which we use with your ID or passport number to verify your identity and obtain your credit report.</p><p class="ab-notice-p"><strong>How may we contact you about your application?</strong><br>We would like to send you updates and document requests on WhatsApp. You can reply STOP at any time to stop WhatsApp messages.</p>';
 
   var SPONSOR_INTRO="Who is a sponsor?\n\nYour sponsor is the person who takes out the loan to fund the studies. The loan is in their name and they are responsible for the monthly instalments, so they must be employed or earn a reliable income. A sponsor is usually a parent, guardian, spouse or family member.\n\nBecause the loan is assessed on the sponsor's income and credit profile, Manati will contact them to get their consent and supporting documents before the application can be finalised.";
@@ -206,9 +210,17 @@ const INST_ALIASES = {
   // Verification code step: needed once per applicant (re-asked if "who" changes).
   function needOtp(){return !(S.vtok && S.vwho===S.who);}
   // What /api/started keeps for a possible drop-off follow-up (contact details, choices and follow-up consent).
+  // The applicant's own 18+ declaration: the student's answer to "Are you 18 or older?", or the sponsor's
+  // first-screen tick (not when a student under 18 ticked it and then handed over to the sponsor).
+  function adultDecl(){
+    if(isStudent()) return S.adult==='Yes' ? {role:'student', ts:S.adult_ts} : null;
+    if(S.who==='Sponsor' && S.adult18 && !S.minor_handover) return {role:'sponsor', ts:S.adult18_ts};
+    return null;
+  }
   function startedData(c){
     return {who:S.who,first:c.first,last:c.last,institution:S.institution_tf||S.institution,unlisted:!!S.institution_unlisted,existing:S.existing_customer,wa:S.wa_channel,phone:c.phone,email:c.email,
-      followup:!!S.followup,followup_ts:S.followup_ts||null,followup_v:FOLLOWUP_VERSION};
+      followup:!!S.followup,followup_ts:S.followup_ts||null,followup_v:FOLLOWUP_VERSION,
+      adult:!!adultDecl(),adult_ts:(adultDecl()||{}).ts||null,adult_role:(adultDecl()||{}).role||null,adult_v:ADULT_VERSION};
   }
   // Once an SA ID number is entered, let the server check whether the student is under 18 (it stores a yes/no only, never the ID).
   function ageCheck(){
@@ -275,7 +287,7 @@ const INST_ALIASES = {
     {k:'institution', t:'text', when:function(){return !EI && !RINV;}, q:["Which educational institution will the student study at? Start typing and pick from the list."], ph:"Start typing your institution…", list:'ab-inst-list', v:instCheck, set:instSet, suggest:suggestInst, alt:{l:"My institution isn't listed", f:instUnlisted}},
     {t:'info', when:function(){return !RINV && isUnlisted();}, q:[function(){return "Thanks. Manati funds students at selected partner institutions, and "+S.institution+" isn't on our list at the moment, so we may not be able to fund this course.\n\nYou're welcome to carry on with your application, and a consultant will let you know whether we can help.";}], o:[{l:"Carry on →",v:"ok"}]},
     {k:'who', t:'choice', q:["Are you the student, or a sponsor supporting the student? (A sponsor is a parent, guardian, spouse or family member applying with their income.)"], o:[{l:"I'm the student",v:"Student"},{l:"I'm a parent / sponsor",v:"Sponsor"}]},
-    {k:'adult', t:'choice', when:isStudent, q:["Are you 18 or older?"], o:[{l:"Yes, I'm 18 or older",v:"Yes"},{l:"No, I'm under 18",v:"No"}]},
+    {k:'adult', t:'choice', when:isStudent, q:["Are you 18 or older?"], o:[{l:"Yes, I'm 18 or older",v:"Yes"},{l:"No, I'm under 18",v:"No"}], after:function(o){ if(o.v==='Yes') S.adult_ts=new Date().toISOString(); else { S.adult_ts=null; S.adult18=false; S.adult18_ts=null; } }},
     {t:'info', when:function(){return isStudent() && S.adult==='No';}, q:[function(){return MINOR_MSG;}], o:[{l:"My parent / sponsor is with me, continue as sponsor",v:"sponsor"},{l:"I'll send them the link",v:"stop"}],
       after:function(o){ if(o.v==='sponsor'){ S.who='Sponsor'; S.adult=undefined; S.minor_handover=true; } else { S.minor_stop=true; } }},
     {t:'done', when:function(){return S.minor_stop===true;}, q:["Thank you. Nothing has been saved. When your sponsor opens the link, they can start the application and add your details as the student."]},
@@ -480,6 +492,7 @@ const INST_ALIASES = {
     // Tuition only
     set('x_crm.lead-x_loan_amount',num(S.tuition)); set('x_loan_amount_tuition_fee',num(S.tuition));
     d['x_documents_uploaded_yes_no']='No';
+    var ad=adultDecl(); if(ad) consentNotes.push("Applicant 18+ declaration: Yes ("+String(ad.ts||new Date().toISOString()).replace('T',' ').slice(0,16)+" UTC, "+ad.role+", wording "+ADULT_VERSION+").");
     if(S.student_minor) consentNotes.push("Student is under 18 (from their SA ID number): the sponsor must give consent for the student's information.");
     if(S.minor_handover) consentNotes.push("Started by a student under 18, who handed over to the sponsor to complete the application.");
     if(S.s1_adult==='Yes') consentNotes.push("Sponsor confirmed they are 18 or older (no SA ID number to check).");
@@ -675,14 +688,17 @@ const INST_ALIASES = {
       return;
     }
     if(t==='wachoice'){
-      var wrap=document.createElement('div'); wrap.innerHTML=(step.html||'')+'<label class="ab-consent ab-followup"><input type="checkbox" id="ab-fu"'+(S.followup?' checked':'')+'> <span>'+esc(FOLLOWUP_TEXT)+' <em>(Optional)</em></span></label><div class="ab-choices" id="ab-wc"></div>';
+      var wrap=document.createElement('div'); wrap.innerHTML=(step.html||'')+'<label class="ab-consent ab-followup"><input type="checkbox" id="ab-fu"'+(S.followup?' checked':'')+'> <span>'+esc(FOLLOWUP_TEXT)+' See our <a href="/privacy/" target="_blank">Privacy Notice</a>. <em>(Optional)</em></span></label><label class="ab-consent ab-adult"><input type="checkbox" id="ab-18"'+(S.adult18?' checked':'')+'> <span>'+esc(ADULT_TEXT)+' <em>(Optional)</em></span></label><div class="ab-choices" id="ab-wc"></div>';
       dock.appendChild(wrap);
-      var wc=wrap.querySelector('#ab-wc'), fu=wrap.querySelector('#ab-fu');
+      var wc=wrap.querySelector('#ab-wc'), fu=wrap.querySelector('#ab-fu'), a18=wrap.querySelector('#ab-18');
       step.o.forEach(function(o){var b=document.createElement('button');b.className='ab-choice';b.type='button';b.textContent=o.l;b.onclick=function(){
         S[step.k]=o.v;
         var was=!!S.followup; S.followup=!!fu.checked;
         if(S.followup && (!was || !S.followup_ts)) S.followup_ts=new Date().toISOString();
         if(!S.followup) S.followup_ts=null;
+        var wasA=!!S.adult18; S.adult18=!!a18.checked;
+        if(S.adult18 && (!wasA || !S.adult18_ts)) S.adult18_ts=new Date().toISOString();
+        if(!S.adult18) S.adult18_ts=null;
         addMe(o.l+(S.followup?' · Follow-up reminders: yes':''));advance();};wc.appendChild(b);});
       return;
     }
