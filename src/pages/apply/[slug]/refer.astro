@@ -1,0 +1,175 @@
+---
+// Staff referral form: manati.co.za/apply/<slug>/refer/?k=<key>
+// A short version of Nati for partner institution staff (first: Lyceum's sales team) to send
+// Manati students they already have, with the student's agreement. Not an application: the
+// student still applies and consents to credit checks themselves. See netlify/functions/refer.js.
+import Base from '../../../layouts/Base.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import PAGES from '../../../data/ei-pages.json';
+
+export function getStaticPaths() {
+  return PAGES.map((p) => ({ params: { slug: p.slug }, props: { page: p } }));
+}
+const { page: raw } = Astro.props;
+const page = { fullName: raw.name, ...raw };
+const many = page.schools.length > 1;
+const TS_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+const DECL_V = '2026-12-10';
+---
+<Base title={`Refer a ${page.name} student | Manati`} description={`For ${page.fullName} staff: send Manati a student who would like help funding their studies.`}>
+  <Header />
+  {TS_SITE_KEY && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <main class="rf">
+    <section class="rf-hero">
+      <div class="wrap rf-hero-in">
+        <div class="rf-lockup" aria-label={`Manati and ${page.fullName}`}>
+          <img src="/assets/manati-logo.svg" alt="Manati" class="rf-lockup-m" width="140" height="53">
+          <span class="rf-x" aria-hidden="true">×</span>
+          {page.logo
+            ? <img src={page.logo} alt={page.fullName} class={page.logoBox ? "rf-lockup-ei rf-box" : "rf-lockup-ei"} width="130" height="56">
+            : <span class="rf-lockup-name">{page.fullName}</span>}
+        </div>
+        <p class="eyebrow">For {page.fullName} staff</p>
+        <h1>Refer a student to Manati</h1>
+        <p class="rf-lead">Send us a student who would like help funding their studies. It takes about a minute. Our applications team will contact the student, explain how a Manati study loan works and help them apply.</p>
+      </div>
+    </section>
+
+    <section class="wrap rf-body">
+      <form id="rf-form" class="rf-card" novalidate data-slug={page.slug} data-decl={DECL_V}>
+        <p class="rf-warn" id="rf-nokey" hidden>This page needs your institution's staff link. Please use the link Manati sent you, or ask your Manati contact for it.</p>
+
+        <h2>Your details</h2>
+        <div class="rf-grid">
+          <label>Your name and surname<input name="staff_name" autocomplete="name" required maxlength="80"></label>
+          <label>Your work email address<input name="staff_email" type="email" autocomplete="email" required maxlength="120"></label>
+        </div>
+
+        <h2>The student</h2>
+        {many && (
+          <label class="rf-full">{page.name} school
+            <select name="school" required>
+              <option value="">Choose the school</option>
+              {page.schools.map((s) => <option value={s.label}>{s.label}</option>)}
+            </select>
+          </label>
+        )}
+        <div class="rf-grid">
+          <label>First name<input name="first" required maxlength="60" autocomplete="off"></label>
+          <label>Surname<input name="last" required maxlength="60" autocomplete="off"></label>
+          <label>Mobile number<input name="mobile" type="tel" inputmode="tel" required placeholder="e.g. 082 123 4567" autocomplete="off"></label>
+          <label>Email address <span class="rf-opt">(optional)</span><input name="email" type="email" maxlength="120" autocomplete="off"></label>
+          <label>SA ID number <span class="rf-opt">(optional)</span><input name="id_number" inputmode="numeric" maxlength="13" autocomplete="off"></label>
+          <label>Course <span class="rf-opt">(optional)</span><input name="course" maxlength="120" autocomplete="off"></label>
+          <label>Tuition fees for the year, in rand <span class="rf-opt">(optional)</span><input name="fees" inputmode="decimal" maxlength="12" placeholder="e.g. 45000" autocomplete="off"></label>
+        </div>
+
+        <label class="rf-decl">
+          <input type="checkbox" name="declaration" required>
+          <span>I confirm that the student has agreed that {page.fullName} may share these details with Manati Alternate Student Funding, and that Manati may contact them about a study loan. I understand that the student must apply and give their own consent before Manati runs any credit check.</span>
+        </label>
+
+        <input type="text" name="company" tabindex="-1" autocomplete="off" class="rf-hp" aria-hidden="true">
+        {TS_SITE_KEY && <div id="rf-ts" data-sitekey={TS_SITE_KEY}></div>}
+        <p class="rf-err" id="rf-err" role="alert"></p>
+        <button class="btn btn-primary rf-send" type="submit" id="rf-send">Send to Manati</button>
+        <p class="rf-small">Manati will give the student its <a href="/privacy/">Privacy Notice</a> when we first contact them. Manati Alternate Student Funding is a registered credit provider, NCRCP8052.</p>
+      </form>
+
+      <div class="rf-card rf-done" id="rf-done" hidden>
+        <h2>Thank you</h2>
+        <p><b id="rf-done-name">The student</b> has been sent to Manati's applications team. We will contact them soon.</p>
+        <button class="btn btn-primary" type="button" id="rf-again">Refer another student</button>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<script is:inline>
+(function(){
+  var form=document.getElementById('rf-form'); if(!form) return;
+  var q=new URLSearchParams(location.search), key=q.get('k')||'';
+  if(!key) document.getElementById('rf-nokey').hidden=false;
+  var err=document.getElementById('rf-err'), send=document.getElementById('rf-send');
+  var done=document.getElementById('rf-done');
+  // Remember the staff member on this device so they can refer several students quickly.
+  try{ var s=JSON.parse(localStorage.getItem('manati-refer-staff')||'{}'); if(s.n) form.staff_name.value=s.n; if(s.e) form.staff_email.value=s.e; }catch(e){}
+  var tsToken='', tsBox=document.getElementById('rf-ts'), tsId=null;
+  function mountTs(){
+    if(!tsBox) return; if(!window.turnstile){ setTimeout(mountTs,300); return; }
+    try{ if(tsId!==null) window.turnstile.remove(tsId); }catch(e){}
+    tsToken='';
+    tsId=window.turnstile.render('#rf-ts',{sitekey:tsBox.getAttribute('data-sitekey'),callback:function(t){tsToken=t;},'expired-callback':function(){tsToken='';}});
+  }
+  mountTs();
+  function digits(v){return String(v||'').replace(/\D/g,'');}
+  function mobileOk(v){var d=digits(v); if(d.indexOf('27')===0&&d.length===11) d='0'+d.slice(2); return /^0[6-8]\d{8}$/.test(d);}
+  function luhn(id){var s=0;for(var i=0;i<13;i++){var n=+id[i];if(i%2===1){n*=2;if(n>9)n-=9;}s+=n;}return s%10===0;}
+  form.addEventListener('submit',async function(ev){
+    ev.preventDefault(); err.textContent='';
+    var f=form, msgs=[];
+    if(!f.staff_name.value.trim()) msgs.push('your name');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.staff_email.value.trim())) msgs.push('your work email address');
+    if(f.school && !f.school.value) msgs.push('the school');
+    if(!f.first.value.trim()||!f.last.value.trim()) msgs.push("the student's name and surname");
+    if(!mobileOk(f.mobile.value)) msgs.push("the student's mobile number");
+    var em=f.email.value.trim(); if(em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) msgs.push("the student's email address");
+    var id=digits(f.id_number.value); if(id && (id.length!==13||!luhn(id))) msgs.push('the SA ID number (or leave it blank)');
+    if(!f.declaration.checked) msgs.push('the declaration');
+    if(msgs.length){ err.textContent='Please check '+msgs.join(', ')+'.'; return; }
+    if(tsBox && !tsToken){ err.textContent='Please complete the quick check above the button.'; return; }
+    send.disabled=true; send.textContent='Sending...';
+    var form_={staff_name:f.staff_name.value.trim(),staff_email:f.staff_email.value.trim(),school:f.school?f.school.value:'',first:f.first.value.trim(),last:f.last.value.trim(),mobile:f.mobile.value,email:em,id_number:id,course:f.course.value.trim(),fees:f.fees.value.trim(),declaration:true};
+    try{
+      var r=await fetch('/api/refer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:form.getAttribute('data-slug'),k:key,form:form_,declared_at:new Date().toISOString(),decl_v:form.getAttribute('data-decl'),turnstileToken:tsToken,company:f.company.value})});
+      var j=await r.json().catch(function(){return {ok:false};});
+      if(!r.ok||!j.ok){ err.textContent=j.error||'Something went wrong. Please try again.'; send.disabled=false; send.textContent='Send to Manati'; mountTs(); return; }
+      try{ localStorage.setItem('manati-refer-staff',JSON.stringify({n:form_.staff_name,e:form_.staff_email})); }catch(e){}
+      document.getElementById('rf-done-name').textContent=form_.first+' '+form_.last;
+      form.hidden=true; done.hidden=false; done.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){ err.textContent='We could not reach Manati. Please check your connection and try again.'; send.disabled=false; send.textContent='Send to Manati'; mountTs(); }
+  });
+  document.getElementById('rf-again').addEventListener('click',function(){
+    ['first','last','mobile','email','id_number','course','fees'].forEach(function(n){form[n].value='';});
+    form.declaration.checked=false; send.disabled=false; send.textContent='Send to Manati';
+    done.hidden=true; form.hidden=false; mountTs(); form.first.focus();
+  });
+})();
+</script>
+
+<style>
+  .rf-hero{color:#fff;background:linear-gradient(160deg,#231f20 0%,#2c2723 60%,#161311 100%)}
+  .rf-hero-in{padding:44px 24px 56px;max-width:820px}
+  .rf-lockup{display:flex;width:fit-content;align-items:center;gap:16px;background:#fff;border-radius:16px;padding:12px 20px;margin-bottom:22px}
+  .rf-lockup-m{height:38px;width:auto}
+  .rf-lockup-ei{height:40px;width:auto}
+  .rf-lockup-ei.rf-box{height:60px;border-radius:8px}
+  .rf-lockup-name{font-family:'Varela Round',Verdana,sans-serif;font-weight:700;color:var(--navy)}
+  .rf-x{color:#8a8580;font-size:20px}
+  .rf-hero .eyebrow{color:var(--gold)}
+  .rf-hero h1{font-size:38px;line-height:1.1;margin:8px 0 12px}
+  .rf-lead{color:#e5e1d6;font-size:17px;max-width:640px}
+  .rf-body{max-width:820px;padding-top:32px;padding-bottom:64px}
+  .rf-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
+  .rf-card h2{font-size:20px;color:var(--navy);margin:8px 0 14px}
+  .rf-card h2:not(:first-of-type){margin-top:26px}
+  .rf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  .rf-card label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--navy)}
+  .rf-full{margin-bottom:14px}
+  .rf-opt{font-weight:400;color:var(--muted)}
+  .rf-card input:not([type=checkbox]),.rf-card select{font:inherit;font-weight:400;border:1.5px solid #d9d6cc;border-radius:10px;padding:11px 12px;color:var(--ink);background:#fff}
+  .rf-card input:focus,.rf-card select:focus{outline:3px solid rgba(222,195,35,.45);border-color:var(--navy)}
+  .rf-decl{flex-direction:row !important;align-items:flex-start;gap:12px !important;margin-top:24px;font-weight:400 !important;background:#fffbe6;border:1px solid #efe3a1;border-radius:12px;padding:14px}
+  .rf-decl input{margin-top:4px;width:18px;height:18px;flex:none}
+  .rf-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  #rf-ts{margin-top:18px}
+  .rf-err{color:#ef4136;font-weight:600;min-height:1.4em;margin:14px 0 4px}
+  .rf-send{margin-top:6px}
+  .rf-send[disabled]{opacity:.6;cursor:default}
+  .rf-small{font-size:13px;color:var(--muted);margin-top:16px}
+  .rf-warn{background:#fdecea;border:1px solid #f5c2bc;color:#8a1f12;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+  .rf-done p{margin:8px 0 18px}
+  @media (max-width:640px){.rf-grid{grid-template-columns:1fr}.rf-hero h1{font-size:30px}.rf-card{padding:20px}}
+</style>

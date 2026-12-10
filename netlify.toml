@@ -121,3 +121,9 @@ from = "/console/*"
 to = "https://console.manati.co.za/:splat"
 status = 302
 force = true
+
+# Staff referral pages (apply/<institution>/refer/) are for partner staff only: keep them out of search.
+[[headers]]
+  for = "/apply/*/refer/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noai, noimageai"
