@@ -40,6 +40,8 @@ export default async () => {
         (rec.unlisted ? " Institution not on Nati's list: " + rec.institution + "." : "") +
         // Follow-up consent (POPIA s69). TaskFlow tags the lead "Nati: follow-up consent" from this line.
         (rec.followup ? " Follow-up consent: Yes (ticked " + String(rec.followup_at || "").replace("T", " ").slice(0, 16) + " UTC, wording " + (rec.followup_v || "unknown") + ", by " + (rec.wa === "WhatsApp" ? "WhatsApp" : "SMS/email") + " choice)." : " Follow-up consent: No.") +
+        // 18+ declaration. TaskFlow tags the lead "Nati: 18+ declared" from this line; tag 550 (from an SA ID) overrides it.
+        (rec.adult ? " Applicant 18+ declaration: Yes (" + String(rec.adult_at || "").replace("T", " ").slice(0, 16) + " UTC, " + (rec.adult_role || "student") + ", wording " + (rec.adult_v || "unknown") + ")." : "") +
         // TaskFlow tags the lead "Nati: under 18" from this line so no follow-up goes to a minor.
         (rec.minor ? " Under 18: an ID number entered on Nati shows the applicant or student is under 18." : "") +
         (rec.invite ? " " + dropoffMarker(rec.invite) : "")

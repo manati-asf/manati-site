@@ -57,6 +57,11 @@ export default async (req) => {
     followup: d.followup === true,
     followup_at: d.followup === true ? followupTs(d.followup_ts) : null,
     followup_v: clip(d.followup_v, 20),
+    // Optional 18+ declaration: the student's answer or the sponsor's first-screen tick (an SA ID overrides it in TaskFlow).
+    adult: d.adult === true,
+    adult_at: d.adult === true ? followupTs(d.adult_ts) : null,
+    adult_role: d.adult === true ? (d.adult_role === "sponsor" ? "sponsor" : "student") : null,
+    adult_v: d.adult === true ? clip(d.adult_v, 20) : null,
     // Checked now and stored in TaskFlow's spelling; null when there is no approved tracked link.
     campaign: await approvedCampaign(body && body.campaign),
     // Rollover 2027 invite id, only when the verified number is on the invite (lib/invite.js).
