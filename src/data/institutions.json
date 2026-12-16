@@ -280,6 +280,15 @@
   "shortCourseNote": null
  },
  {
+  "name": "Elite Culinary Institute",
+  "rule": "multiple",
+  "multiplier": 1,
+  "cap": 48,
+  "fixedMonths": null,
+  "variesByQualification": false,
+  "shortCourseNote": null
+ },
+ {
   "name": "Elizabeth Galloway",
   "rule": "multiple",
   "multiplier": 2,
