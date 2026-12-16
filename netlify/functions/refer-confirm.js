@@ -92,10 +92,13 @@ export default async (req, context) => {
   }
 
   const s = rec.student;
-  const what = "your name and mobile number" + (s.email ? " and email address" : "") + (s.course ? ", and your course" : "");
+  const parts = ["your name", "mobile number"];
+  if (s.email) parts.push("email address");
+  if (s.course) parts.push("course");
+  const what = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
   return page("Can Manati contact you?", `
 <p>Hi ${esc(s.first)},</p>
-<p><b>${esc(rec.staff.name)}</b> at <b>${esc(rec.eiName)}</b> gave Manati Alternate Student Funding ${what} on ${esc(rec.submittedAtSast.slice(0, 10))}, and told us you'd like to hear about a study loan.</p>
+<p>On ${esc(rec.submittedAtSast.slice(0, 10))}, <b>${esc(rec.staff.name)}</b> at <b>${esc(rec.eiName)}</b> gave Manati Alternate Student Funding ${what}, and told us you'd like to hear about a study loan.</p>
 <div class="box">Manati will use your details only to contact you about a Manati study loan, and only if you agree. Manati is a registered credit provider (NCRCP8052), Sovereign Quay, 32 Somerset Road, Green Point, Cape Town.</div>
 <form method="post"><input type="hidden" name="answer" value="yes"><button class="yes" type="submit">Yes, you may contact me</button></form>
 <p class="small">${esc(consentText())}</p>
