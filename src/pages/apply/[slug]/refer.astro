@@ -115,7 +115,9 @@ const domain = page.staffDomains[0];
   function show(which){ signin.hidden=which!=='signin'; form.hidden=which!=='form'; done.hidden=which!=='done'; if(which==='form') $('rf-who').textContent=sess.n+' ('+sess.e+')'; }
   // Turnstile on the code request only.
   var tsBox=$('rf-ts'), tsToken='', tsId=null;
-  function mountTs(){ if(!tsBox) return; if(!window.turnstile){ setTimeout(mountTs,300); return; } try{ if(tsId!==null) window.turnstile.remove(tsId); }catch(e){} tsToken=''; tsId=window.turnstile.render('#rf-ts',{sitekey:tsBox.getAttribute('data-sitekey'),callback:function(t){tsToken=t;},'expired-callback':function(){tsToken='';}}); }
+  // Previews can't use the real key (manati.co.za only): Cloudflare's always-pass test key there, as in Nati.
+  var tsKey=tsBox?tsBox.getAttribute('data-sitekey'):''; if(tsKey && /--manati-preview\.netlify\.app$/.test(location.hostname)) tsKey='1x00000000000000000000AA';
+  function mountTs(){ if(!tsBox) return; if(!window.turnstile){ setTimeout(mountTs,300); return; } try{ if(tsId!==null) window.turnstile.remove(tsId); }catch(e){} tsToken=''; tsId=window.turnstile.render('#rf-ts',{sitekey:tsKey,callback:function(t){tsToken=t;},'expired-callback':function(){tsToken='';}}); }
   var challenge='';
   $('si-send').addEventListener('click',function(){
     var n=$('si-name').value.trim(), e=$('si-email').value.trim(), err=$('si-err'); err.textContent='';
