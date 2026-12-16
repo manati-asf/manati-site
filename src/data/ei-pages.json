@@ -207,6 +207,7 @@
     "name": "Lyceum",
     "fullName": "Lyceum College",
     "logo": "/assets/partners/lyceum-college.png",
+    "staffDomains": ["lyceum.edu.za"],
     "schools": [
       {
         "label": "Lyceum College",

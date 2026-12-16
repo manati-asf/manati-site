@@ -47,6 +47,9 @@ const campaign = { c: 'Institution Pages', s: page.source };
           <button class="btn btn-primary ei-big" type="button" data-nati-open>Apply with Nati →</button>
           <a class="btn btn-ghost" href="#how">How it works</a>
         </div>
+        {page.staffDomains && page.staffDomains.length > 0 && (
+          <p class="ei-staff">{page.name} staff? <a href={`/apply/${page.slug}/refer/`}>Refer a student to Manati →</a></p>
+        )}
         <ul class="ei-trust">
           <li><b>NCR registered</b> NCRCP8052</li>
           <li><b>Paid to {page.name}</b> directly</li>
@@ -214,6 +217,7 @@ const campaign = { c: 'Institution Pages', s: page.source };
   .ei-hero h1{font-size:48px;line-height:1.08;font-weight:800;margin:12px 0 16px;letter-spacing:-.01em}
   .ei-lead{font-size:18.5px;color:#e5e1d6;max-width:620px}
   .ei-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .ei-staff{margin-top:18px;font-size:14px;color:#d9d4c8}.ei-staff a{color:var(--gold);font-weight:600}
   .ei-big{padding:16px 30px;font-size:16.5px;box-shadow:0 10px 26px rgba(222,195,35,.28)}
   .ei-trust{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
   .ei-trust li{font-size:13.5px;color:#d9d4c8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.04)}
