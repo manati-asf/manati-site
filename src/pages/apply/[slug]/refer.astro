@@ -95,6 +95,7 @@ const domain = page.staffDomains[0];
         <h2>Thank you</h2>
         <p>Your referral of <b id="rf-done-name"></b> is recorded (reference <b id="rf-done-ref"></b>), and we've emailed you a receipt.</p>
         <p>Manati will send the student one message asking whether we may contact them. We only call students who say yes.</p>
+        <p id="rf-test" hidden class="rf-note">Tester: <a id="rf-test-link" href="#">open the student's page</a> (status: <span id="rf-test-status"></span>)</p>
         <button class="btn btn-primary" type="button" id="rf-again">Refer another student</button>
       </div>
       <p class="rf-small">Manati Alternate Student Funding (Reg. 2015/235473/07) is a registered credit provider, NCRCP8052. <a href="/privacy/">Privacy Notice</a>.</p>
@@ -155,6 +156,7 @@ const domain = page.staffDomains[0];
       b.disabled=false; b.textContent='Send referral';
       if(!j.ok){ if(j.relogin){ try{ localStorage.removeItem(KEY); }catch(e){} show('signin'); mountTs(); $('si-err').textContent=j.error; return; } err.textContent=j.error||'Something went wrong. Please try again.'; return; }
       $('rf-done-name').textContent=f.first.value.trim()+' '+f.last.value.trim(); $('rf-done-ref').textContent=j.ref||'';
+      if(j.testLink){ $('rf-test').hidden=false; $('rf-test-link').href=j.testLink; $('rf-test-status').textContent=j.status||''; } else $('rf-test').hidden=true;
       show('done'); done.scrollIntoView({behavior:'smooth',block:'start'});
     }).catch(function(){ b.disabled=false; b.textContent='Send referral'; err.textContent='We could not reach Manati. Please check your connection and try again.'; });
   });

@@ -124,7 +124,8 @@ export default async (req) => {
     await store().setJSON(rec.id, rec);
     try { await sendEmail(st.e, staffReceipt(rec)); } catch (_) { /* the record stands even if the receipt fails */ }
     console.log("refer v2", page.slug, rec.id.slice(0, 6), rec.status, rec.staff.tester ? "tester" : "");
-    return json(200, { ok: true, ref: rec.id.slice(0, 8) });
+    // Manati testers see the student's link, so they can try the student's side without waiting for the SMS.
+    return json(200, { ok: true, ref: rec.id.slice(0, 8), ...(rec.staff.tester ? { testLink: "/rc/" + rec.id, status: rec.status } : {}) });
   }
 
   return json(400, { ok: false, error: "Unknown action" });
