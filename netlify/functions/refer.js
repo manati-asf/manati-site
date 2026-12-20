@@ -103,7 +103,10 @@ export default async (req) => {
       submittedAt: now.toISOString(), submittedAtSast: sast(now), ip, ua: clean(req.headers.get("user-agent"), 200),
       student: { first, last, mobile27, email, course, fees },
       keys: { phone: phoneKey(mobile27), email: emailKey(email) },
-      status: "new", messages: [], keepUntil: new Date(now.getTime() + KEEP_RECORD_MS).toISOString()
+      status: "new", messages: [], keepUntil: new Date(now.getTime() + KEEP_RECORD_MS).toISOString(),
+      // Institutions that want to follow up on applications (e.g. Zaio): the student is also asked,
+      // separately and optionally, whether Manati may share their application stage with them.
+      shareStatus: !!page.shareStatus
     };
     if (test) return json(200, { ok: true, test: true, record: rec, sms: studentSms(rec) });
 
