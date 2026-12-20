@@ -53,6 +53,14 @@ export function consentText() {
   return "I agree that Manati Alternate Student Funding may contact me by phone call, SMS, WhatsApp or email about a Manati study loan. I can withdraw this at any time by emailing privacy@manati.co.za.";
 }
 
+// Optional second consent (20 Dec 2026), only for institutions with "shareStatus" in ei-pages.json.
+// Separate, unticked and not a condition of being contacted (POPIA s 11(1)(a), consent must be
+// voluntary and specific). Covers stage and outstanding documents only.
+export const STATUS_CONSENT_VERSION = "2026-12-20";
+export function statusShareText(eiName) {
+  return `I also agree that Manati may tell ${eiName} how my study loan application is going: its stage and which documents are still outstanding, so they can help me finish it. Manati will not share my documents, credit information or affordability details with them. I can withdraw this at any time by emailing privacy@manati.co.za.`;
+}
+
 function secret() {
   const base = process.env.REFER_SECRET || process.env.OTP_SIGNING_SECRET || process.env.CLICKATELL_OTP_API_KEY || "";
   return base ? crypto.createHash("sha256").update("ei-referral-v2:" + base).digest("hex") : "";

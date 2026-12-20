@@ -161,6 +161,8 @@
     "name": "Zaio",
     "fullName": "Zaio Institute of Technology",
     "logo": "/assets/partners/zaio.png",
+    "staffDomains": ["zaio.io"],
+    "shareStatus": true,
     "schools": [
       {
         "label": "Zaio Institute of Technology",
