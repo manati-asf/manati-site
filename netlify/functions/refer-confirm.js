@@ -55,7 +55,8 @@ function leadPayload(rec, at, share) {
   p["x_source"] = "Institution staff referral form";
   p["x_tag_one"] = "EI staff referral";
   p["x_tag_two"] = "Referred by " + rec.eiShort;
-  if (rec.shareStatus && share) p["x_tag_three"] = "Status sharing OK: " + rec.eiShort;
+  // The status-sharing answer is recorded in the note above and on the referral record (TaskFlow's
+  // webhook only applies tags one and two; a third tag was dropped in testing, 20 Dec 2026).
   return p;
 }
 
