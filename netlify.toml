@@ -10,13 +10,28 @@
 [functions]
   directory = "netlify/functions"
 
-# Ask AI crawlers not to use the site for training / generative indexing.
-# Advisory signal (honoured by reputable AI bots); does not hard-block.
+# Security and crawler headers for every response.
+#
+# X-Robots-Tag: ask AI crawlers not to use the site for training / generative
+# indexing. Advisory signal (honoured by reputable AI bots); does not hard-block.
 # Does NOT include noindex, so normal search engines still list the site.
+#
+# The security headers below are baseline hardening. They deliberately do NOT
+# set a full Content-Security-Policy script-src: Nati uses substantial inline
+# JavaScript, so a script-src CSP needs a separate report-only rollout. The CSP
+# here only sets frame-ancestors / object-src / base-uri, which add clickjacking
+# and base-tag protection without affecting inline scripts, Turnstile or
+# consent-gated analytics. HSTS is added automatically by Netlify; do not add
+# includeSubDomains until every manati.co.za subdomain is confirmed HTTPS-only.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noai, noimageai"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # Friendly path for the application proxy
 [[redirects]]
